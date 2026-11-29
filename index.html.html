@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ROOMIFY · 3D Studio</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root{--ink:#29352d;--muted:#718076;--cream:#f6f4ed;--green:#607d65;--line:#e4e7df}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+header{height:62px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:.4px;font-size:19px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}
+.pill{background:#edf2eb;color:#527058;border-radius:20px;padding:7px 10px;font-size:11px;font-weight:700}
+main{max-width:1200px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px}
+.viewer{position:relative;background:#e8e8df;border-radius:18px;overflow:hidden;min-height:62vh;box-shadow:0 8px 24px #26332612}
+#view{display:block;width:100%;height:100%;min-height:62vh;touch-action:none;outline:none}
+.hint{position:absolute;left:12px;top:12px;background:#ffffffdf;padding:9px 12px;border-radius:12px;font-size:11px;color:#536258;pointer-events:none}
+.controls{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#ffffffed;padding:7px;border-radius:14px;box-shadow:0 4px 16px #0002;white-space:nowrap}
+button{border:1px solid var(--line);background:white;color:var(--ink);border-radius:10px;padding:10px 11px;font-weight:700;font-size:12px;cursor:pointer}
+button.primary{background:var(--green);color:white;border-color:var(--green)}button:active{transform:scale(.97)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:13px}
+.panel h2{font-size:15px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:-8px}
+.group{border-top:1px solid var(--line);padding-top:12px}.group h3{font-size:12px;margin:0 0 9px;color:#69766d}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:7px}.items button{text-align:left;min-height:43px}
+.row{display:flex;gap:7px;flex-wrap:wrap}.row button{flex:1}
+.note{font-size:10px;line-height:1.5;color:#879188}
+.status{font-size:11px;color:#5f7563;min-height:16px}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:8px}.viewer{height:56vh;min-height:380px}#view{min-height:380px}.panel{gap:10px}.items{grid-template-columns:repeat(3,1fr)}.items button{padding:9px 5px;text-align:center;font-size:11px}.controls{bottom:9px}.controls button{padding:9px 10px}}
+</style>
+</head>
+<body>
+<header><div class="brand">🌿 ROOMIFY <small>3D INTERIOR STUDIO</small></div><div class="pill">BETA · 실시간 3D</div></header>
+<main>
+<section class="viewer">
+<canvas id="view"></canvas>
+<div class="hint">손가락으로 드래그: 시점 회전 · 가구 선택 후 드래그: 이동</div>
+<div class="controls">
+<button id="topView">위에서</button><button id="eyeView">눈높이</button><button id="resetView">초기 시점</button>
+</div>
+</section>
+<aside class="panel">
+<div><h2>나의 작은 집</h2><div class="sub">가구를 추가하고 방 안에 배치해 보세요</div></div>
+<div class="group"><h3>🛋 가구 추가</h3><div class="items">
+<button data-add="sofa">🛋 소파</button><button data-add="bed">🛏 침대</button><button data-add="desk">🪑 책상</button><button data-add="table">🟤 테이블</button><button data-add="chair">🪑 의자</button><button data-add="plant">🪴 식물</button><button data-add="shelf">📚 책장</button><button data-add="lamp">💡 조명</button><button data-add="rug">🧶 러그</button>
+</div></div>
+<div class="group"><h3>선택한 가구</h3><div class="row"><button id="rotate">↻ 90° 회전</button><button id="delete">삭제</button></div><div class="status" id="status">가구를 추가하거나 선택해 주세요.</div></div>
+<div class="group"><h3>방 설정</h3><div class="row"><button data-floor="wood">원목 바닥</button><button data-floor="tile">밝은 타일</button></div><div class="row"><button data-wall="warm">크림 벽</button><button data-wall="sage">세이지 벽</button></div></div>
+<div class="group"><h3>프로젝트</h3><div class="row"><button class="primary" id="save">저장</button><button id="load">불러오기</button></div></div>
+<div class="note">※ 실제 3D 렌더링을 사용합니다. 최초 실행 시 Three.js 라이브러리를 인터넷에서 불러옵니다. 가구 배치는 이 기기의 브라우저에 저장됩니다.</div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const canvas=document.querySelector('#view'), status=document.querySelector('#status');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#e9eee9');
+const camera=new THREE.PerspectiveCamera(42,1,.1,100); camera.position.set(7.8,7.2,9.5);
+const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=.07; controls.target.set(0,1.1,0); controls.minDistance=5; controls.maxDistance=17; controls.maxPolarAngle=Math.PI*.48;
+scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58f,2.0));
+const sun=new THREE.DirectionalLight(0xffedcf,3.0); sun.position.set(-4,8,5); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.7);fill.position.set(5,4,-4);scene.add(fill);
+const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const floorMat=mat('#c99d6d'), wallMat=mat('#f0e9dc');
+const room=new THREE.Group();scene.add(room);
+const floor=new THREE.Mesh(new THREE.BoxGeometry(8,.16,7),floorMat);floor.position.y=-.08;floor.receiveShadow=true;room.add(floor);
+// subtle floor plank seams
+for(let z=-3.25;z<=3.25;z+=.55){const line=new THREE.Mesh(new THREE.BoxGeometry(7.96,.006,.012),mat('#a77b51'));line.position.set(0,.006,z);room.add(line)}
+// rear wall, left wall; front/right intentionally open for viewing
+const back=new THREE.Mesh(new THREE.BoxGeometry(8,3.2,.16),wallMat);back.position.set(0,1.6,-3.5);back.receiveShadow=true;room.add(back);
+const left=new THREE.Mesh(new THREE.BoxGeometry(.16,3.2,7),wallMat);left.position.set(-4,1.6,0);left.receiveShadow=true;room.add(left);
+// skirting
+const trimMat=mat('#fffaf0');const sk1=new THREE.Mesh(new THREE.BoxGeometry(8,.13,.19),trimMat);sk1.position.set(0,.12,-3.39);room.add(sk1);
+const sk2=new THREE.Mesh(new THREE.BoxGeometry(.19,.13,7),trimMat);sk2.position.set(-3.89,.12,0);room.add(sk2);
+// window mounted flush on rear wall
+const frameMat=mat('#fffdf6',.4), glassMat=new THREE.MeshStandardMaterial({color:'#a9d5df',roughness:.18,metalness:.05,transparent:true,opacity:.58});
+const win=new THREE.Group();win.position.set(.8,2.05,-3.39);room.add(win);
+const glass=new THREE.Mesh(new THREE.BoxGeometry(2.35,1.35,.035),glassMat);win.add(glass);
+for(const [x,y,w,h] of [[-1.2,0,.09,1.48],[1.2,0,.09,1.48],[0,.7,2.48,.09],[0,-.7,2.48,.09],[0,0,.055,1.35]]){const f=new THREE.Mesh(new THREE.BoxGeometry(w,h,.09),frameMat);f.position.set(x,y,.035);win.add(f)}
+// light patch below window, kept inside room footprint
+const sunPatch=new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.6),new THREE.MeshBasicMaterial({color:'#ffe8ad',transparent:true,opacity:.13,depthWrite:false}));sunPatch.rotation.x=-Math.PI/2;sunPatch.position.set(.5,.012,-1.5);room.add(sunPatch);
+const furniture=new THREE.Group();scene.add(furniture);let selected=null,dragging=null,down=null;const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const defs={
+ sofa:{label:'소파',color:'#78917d',w:2.1,d:.85,h:.72},
+ bed:{label:'침대',color:'#e4d5bd',w:2.0,d:1.45,h:.48},
+ desk:{label:'책상',color:'#b9895d',w:1.45,d:.7,h:.78},
+ table:{label:'테이블',color:'#bd9367',w:1.05,d:1.05,h:.48},
+ chair:{label:'의자',color:'#b97854',w:.55,d:.55,h:.9},
+ plant:{label:'식물',color:'#5f8b60',w:.55,d:.55,h:1.25},
+ shelf:{label:'책장',color:'#9b7655',w:1.15,d:.38,h:1.65},
+ lamp:{label:'조명',color:'#d6b76e',w:.35,d:.35,h:1.45},
+ rug:{label:'러그',color:'#c68c79',w:1.8,d:1.25,h:.035}
+};
+function box(parent,w,h,d,material,x,y,z,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
+function makeFurniture(type,x=0,z=0,rotation=0){
+ const def=defs[type],g=new THREE.Group();g.userData={type,label:def.label};g.position.set(x,0,z);g.rotation.y=rotation;
+ const body=mat(def.color),dark=mat('#765b47'),cream=mat('#f4eadb');
+ if(type==='sofa'){box(g,2.1,.42,.82,body,0,.35,0);box(g,2.1,.65,.22,body,0,.82,-.3);for(const x0 of [-.83,.83])box(g,.24,.48,.86,body,x0,.55,0);for(const x0 of [-.55,.55])box(g,.65,.35,.16,cream,x0,.69,-.05)}
+ else if(type==='bed'){box(g,2,.28,1.45,dark,0,.22,0);box(g,1.94,.18,1.38,cream,0,.43,.02);box(g,1.94,.48,.12,body,0,.55,-.67);for(const x0 of [-.55,.55])box(g,.65,.12,.42,mat('#fffaf0'),x0,.57,-.38)}
+ else if(type==='desk'){box(g,1.45,.12,.7,body,0,.76,0);for(const x0 of [-.62,.62])for(const z0 of [-.27,.27])box(g,.08,.72,.08,dark,x0,.36,z0)}
+ else if(type==='table'){const top=box(g,1.05,.12,1.05,body,0,.48,0);for(const x0 of [-.4,.4])for(const z0 of [-.4,.4])box(g,.07,.46,.07,dark,x0,.23,z0)}
+ else if(type==='chair'){box(g,.55,.12,.55,body,0,.48,0);box(g,.55,.65,.1,body,0,.83,-.22);for(const x0 of [-.2,.2])for(const z0 of [-.2,.2])box(g,.06,.45,.06,dark,x0,.22,z0)}
+ else if(type==='plant'){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.27,.38,16),mat('#c77f5d'));pot.position.y=.19;pot.castShadow=true;g.add(pot);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.65,8),dark);stem.position.y=.68;g.add(stem);for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),mat(i%2?'#56815a':'#719969'));leaf.scale.set(.65,1.35,.55);leaf.position.set(Math.cos(i*2.4)*.2,.75+(i%3)*.13,Math.sin(i*2.4)*.2);leaf.castShadow=true;g.add(leaf)}}
+ else if(type==='shelf'){box(g,1.15,1.65,.34,body,0,.825,0);for(let y=.42;y<1.5;y+=.38)box(g,1.08,.045,.36,dark,0,y,.01);for(let i=0;i<9;i++){const b=box(g,.09,.22+(i%3)*.06,.22,mat(['#c76f55','#718b72','#d2b36e'][i%3]),-.45+(i%4)*.27,.56+Math.floor(i/4)*.4,0);}}
+ else if(type==='lamp'){const base=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.08,16),dark);base.position.y=.04;g.add(base);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,1.1,12),dark);pole.position.y=.62;g.add(pole);const shade=new THREE.Mesh(new THREE.ConeGeometry(.28,.35,20,1,true),mat('#f1dcae'));shade.position.y=1.28;g.add(shade)}
+ else if(type==='rug'){box(g,1.8,.035,1.25,body,0,.025,0,false);for(let x0=-.75;x0<=.75;x0+=.25)box(g,.012,.006,1.16,cream,x0,.046,0,false)}
+ g.userData.baseY=0;furniture.add(g);return g;
+}
+function add(type){const g=makeFurniture(type,(Math.random()-.5)*1.5,(Math.random()-.5)*1.4);select(g);status.textContent=defs[type].label+' 추가됨 · 드래그해서 이동';}
+function select(g){if(selected)selected.traverse(o=>{if(o.material&&o.material.emissive)o.material.emissive.set('#000000')});selected=g;if(g){g.traverse(o=>{if(o.isMesh&&o.material&&'emissive'in o.material){o.material.emissive.set('#263c26');o.material.emissiveIntensity=.12}});status.textContent=defs[g.userData.type].label+' 선택됨'} }
+function getHit(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);return raycaster.intersectObjects(furniture.children,true)}
+function floorPoint(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const p=new THREE.Plane(new THREE.Vector3(0,1,0),0);const v=new THREE.Vector3();return raycaster.ray.intersectPlane(p,v)?v:null}
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};const hits=getHit(e);if(hits.length){let o=hits[0].object;while(o.parent&&o.parent!==furniture)o=o.parent;if(o.parent===furniture){select(o);dragging=o;controls.enabled=false;canvas.setPointerCapture(e.pointerId)}}else select(null)});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=floorPoint(e);if(p){dragging.position.x=THREE.MathUtils.clamp(p.x,-3.5,3.5);dragging.position.z=THREE.MathUtils.clamp(p.z,-3,3)}});
+function endDrag(){dragging=null;controls.enabled=true}canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
+document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>add(b.dataset.add)));
+document.querySelector('#rotate').onclick=()=>{if(selected)selected.rotation.y+=Math.PI/2};
+document.querySelector('#delete').onclick=()=>{if(selected){furniture.remove(selected);selected=null;status.textContent='가구를 삭제했어요.'}};
+document.querySelector('#topView').onclick=()=>{camera.position.set(0,12,.01);controls.target.set(0,0,0);controls.update()};
+document.querySelector('#eyeView').onclick=()=>{camera.position.set(7,2.2,8);controls.target.set(0,1,0);controls.update()};
+document.querySelector('#resetView').onclick=()=>{camera.position.set(7.8,7.2,9.5);controls.target.set(0,1.1,0);controls.update()};
+document.querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>{floorMat.color.set(b.dataset.floor==='wood'?'#c99d6d':'#c9d0ca');floorMat.roughness=b.dataset.floor==='wood'?.75:.35});
+document.querySelectorAll('[data-wall]').forEach(b=>b.onclick=()=>{wallMat.color.set(b.dataset.wall==='sage'?'#b9c8b3':'#f0e9dc')});
+function save(){const data=furniture.children.map(g=>({type:g.userData.type,x:g.position.x,z:g.position.z,r:g.rotation.y}));localStorage.setItem('roomify3d',JSON.stringify(data));status.textContent='이 기기에 배치를 저장했어요.'}
+function load(){const data=JSON.parse(localStorage.getItem('roomify3d')||'[]');furniture.clear();selected=null;data.forEach(d=>makeFurniture(d.type,d.x,d.z,d.r));status.textContent=data.length?data.length+'개 가구를 불러왔어요.':'저장된 배치가 없어요.'}
+document.querySelector('#save').onclick=save;document.querySelector('#load').onclick=load;
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body></html>

@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ROOMIFY · 3D Studio</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root{--bg:#000;--t:#f5f5f7;--m:#86868b;--tile:#161618;--tile2:#262629;--blue:#0071e3;--lb:#2997ff}
+*{box-sizing:border-box;-webkit-font-smoothing:antialiased}html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--t);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Apple SD Gothic Neo","Pretendard",sans-serif;letter-spacing:-.011em}
+header{position:sticky;top:0;z-index:30;height:48px;background:rgba(22,22,24,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+nav{max-width:1080px;height:100%;margin:auto;padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+nav a{color:#d2d2d7;text-decoration:none;font-size:12px;opacity:.85;transition:opacity .2s}nav a:hover{opacity:1;color:#fff}nav .logo{font-size:17px;font-weight:600;color:#fff;opacity:1}nav .cta{background:var(--blue);color:#fff;border-radius:980px;padding:5px 13px;opacity:1}
+.hero{text-align:center;padding:88px 22px 60px;background:radial-gradient(ellipse 70% 65% at 50% 0%,#1c2745 0%,transparent 70%)}
+.eyebrow{margin:0 0 14px;font-size:clamp(17px,2.2vw,24px);font-weight:600;color:#ff9f43}
+.hero h1{margin:0;font-size:clamp(46px,9.5vw,112px);line-height:1.02;letter-spacing:-.05em;font-weight:700}
+.hero h1 span{background:linear-gradient(90deg,#2997ff,#a259ff 55%,#ff6b8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:22px auto 0;max-width:640px;font-size:clamp(17px,2.2vw,26px);line-height:1.33;color:#a1a1a6;font-weight:500}
+.ctas{margin-top:32px;display:flex;gap:24px;justify-content:center;align-items:center;flex-wrap:wrap}
+.btn{background:var(--blue);color:#fff;border-radius:980px;padding:13px 26px;font-size:17px;text-decoration:none;transition:background .2s,transform .2s}.btn:hover{background:#0077ed;transform:scale(1.03)}.lnk{color:var(--lb);text-decoration:none;font-size:17px}.lnk:hover{text-decoration:underline}
+.studio{max-width:1480px;margin:auto;padding:0 20px 44px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
+.viewer{position:sticky;top:60px;height:calc(100vh - 80px);min-height:560px;border-radius:32px;overflow:hidden;background:#05060a;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 50px 120px -40px rgba(41,151,255,.28)}
+#view{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.glass{background:rgba(30,30,34,.55);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.12)}
+.hint{position:absolute;left:16px;top:16px;max-width:calc(100% - 240px);padding:9px 14px;border-radius:980px;font-size:11px;color:#d2d2d7;pointer-events:none}
+.tod{position:absolute;right:16px;top:16px;display:flex;padding:3px;border-radius:980px}
+.controls{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;padding:3px;border-radius:980px;white-space:nowrap}
+#mini{position:absolute;left:16px;bottom:72px;width:150px;height:150px;border-radius:22px;pointer-events:none}
+button{font:inherit;border:0;background:var(--tile2);color:var(--t);border-radius:980px;padding:10px 15px;font-weight:500;font-size:13px;cursor:pointer;transition:background .2s,transform .15s}
+button:hover{background:#333337}button:active{transform:scale(.97)}button.primary,button.active{background:var(--blue);color:#fff}
+.tod button,.controls button{background:transparent;padding:8px 14px;font-size:12px}.tod button:hover,.controls button:hover{background:rgba(255,255,255,.14)}.tod button.active,.controls button.active{background:rgba(255,255,255,.92);color:#111}
+.panel{display:flex;flex-direction:column;gap:14px}
+.tile{background:var(--tile);border-radius:28px;padding:26px 22px}
+.tile h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.04em}.sub{margin:6px 0 18px;font-size:13px;color:var(--m)}
+.tile h3{margin:20px 0 10px;font-size:12px;font-weight:600;color:var(--m)}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.items button{text-align:left;min-height:50px;border-radius:18px;padding:10px 14px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.row button{flex:1}
+.category-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:0}.category-tabs::-webkit-scrollbar{display:none}.category-tabs button{flex:none}
+.plans{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.plans button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px 9px;border-radius:18px;font-size:11px}
+.plans svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.apartment-presets{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.apartment-presets button{border-radius:14px;text-align:left;font-size:12px;padding:12px 10px;line-height:1.4}.apartment-presets button.active{background:#0071e3;color:white}.plan-preview{width:100%;height:230px;background:#101013;border:1px solid #2a2a2d;border-radius:18px;margin-top:12px;display:block}.plan-caption{font-size:11px;color:var(--m);margin:8px 0 0;line-height:1.5}
+.chip i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.dimension{display:flex;gap:8px}.dimension label{flex:1;font-size:12px;color:var(--m)}
+input{width:100%;margin-top:4px;border:0;border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;color:var(--t);background:var(--tile2)}input:focus{outline:2px solid var(--lb)}
+.status{font-size:12px;color:var(--m);min-height:16px;margin:10px 0 8px}.note{font-size:11px;line-height:1.6;color:#6e6e73;margin-top:10px}
+footer{text-align:center;padding:40px 20px 64px;font-size:12px;line-height:1.7;color:#6e6e73;border-top:1px solid #1d1d1f}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}
+@media(max-width:1000px){.studio{grid-template-columns:1fr;padding:0 10px 32px}.viewer{position:relative;top:0;height:64vh;min-height:430px;border-radius:26px}.hint{display:none}.items{grid-template-columns:repeat(3,1fr)}.items button{padding:10px 6px;text-align:center;font-size:12px}#mini{width:108px;height:108px;left:10px;bottom:62px}nav a:not(.logo):not(.cta){display:none}.hero{padding-top:56px}.controls button{padding:8px 10px}}
+</style>
+</head>
+<body>
+<header><nav><a class="logo" href="#top">Roomify</a><a href="#studio">스튜디오</a><a href="#furniture">가구</a><a href="#layout">구조</a><a href="#style">스타일</a><a href="#project">저장</a><a class="cta" href="#studio">시작하기</a></nav></header>
+<section class="hero" id="top"><p class="eyebrow rv">Roomify Pro</p><h1 class="rv">미리 살아보는<br><span>나의 집.</span></h1><p class="lead rv">구조를 고르고, 가구를 놓고, 노을 지는 거실까지.<br>실시간 3D로 먼저 확인하세요.</p><div class="ctas rv"><a class="btn" href="#studio">지금 꾸미기</a><a class="lnk" href="#layout">구조 둘러보기 ›</a></div></section>
+<main id="studio" class="studio">
+<section class="viewer">
+<canvas id="view"></canvas>
+<canvas id="mini" class="glass" width="280" height="280"></canvas>
+<div class="hint glass">빈 공간 드래그: 시점 회전 · 가구 선택 후 드래그: 이동 · 벽걸이는 화면 끝으로 끌면 자동 회전</div>
+<div class="tod glass"><button data-tod="day">낮</button><button data-tod="gold" class="active">노을</button><button data-tod="night">밤</button></div>
+<div class="controls glass"><button id="topView">위에서</button><button id="eyeView">눈높이</button><button id="resetView">초기 시점</button><button id="autoRot" class="active">자동 회전</button></div>
+</section>
+<aside class="panel">
+<div class="tile rv" id="furniture"><h2>가구</h2><p class="sub">카테고리를 고르고 방에 추가하세요.</p>
+<div class="row category-tabs"><button class="cat active" data-cat="living">거실</button><button class="cat" data-cat="bedroom">침실</button><button class="cat" data-cat="kitchen">주방</button><button class="cat" data-cat="storage">수납</button><button class="cat" data-cat="lighting">조명</button><button class="cat" data-cat="decor">장식</button><button class="cat" data-cat="wall">벽걸이</button><button class="cat" data-cat="ceiling">천장</button></div>
+<div class="items" id="furnitureItems"><button data-add="sofa">🛋 소파</button><button data-add="table">🟤 테이블</button><button data-add="chair">🪑 의자</button><button data-add="tv">📺 TV</button><button data-add="plant">🪴 식물</button></div>
+<h3>선택한 가구</h3><div class="status" id="selectedInfo" style="margin-top:0">선택한 가구 없음</div><div class="row"><button id="rotate">↻ 90° 회전</button><button id="delete">삭제</button></div><div class="status" id="status">가구를 추가하거나 선택해 주세요.</div></div>
+<div class="tile rv" id="layout"><h2>집 구조</h2><p class="sub">원룸부터 아파트까지, 한 번에 바꿔 보세요.</p>
+<div class="plans"><button data-layout="studio" class="active"><svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="22" rx="2"/></svg>원룸</button><button data-layout="l"><svg viewBox="0 0 40 40"><path d="M5 7h30v14H22v14H5z"/></svg>ㄱ자</button><button data-layout="u"><svg viewBox="0 0 40 40"><path d="M5 7h30v26h-8V19H13v14H5z"/></svg>ㄷ자</button><button data-layout="two"><svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="22" rx="2"/><path d="M18 9v6M18 22v9"/></svg>투룸</button><button data-layout="apt"><svg viewBox="0 0 40 40"><rect x="5" y="7" width="30" height="26" rx="2"/><path d="M15 7v5M15 18v8M15 31v2M15 20h8M28 20h7"/></svg>아파트</button></div>
+<h3>한국형 아파트 평면</h3><div class="apartment-presets" id="apartmentPresets">
+<button data-apartment="59-2">59㎡ · 2베이</button><button data-apartment="59-3">59㎡ · 3베이</button>
+<button data-apartment="84-3">84㎡ · 3베이</button><button data-apartment="84-4">84㎡ · 4베이</button></div>
+<canvas id="planPreview" class="plan-preview" width="600" height="460"></canvas><p class="plan-caption" id="planCaption">평면도를 선택하면 공간 구성과 베이 수를 확인할 수 있어요.</p>
+<h3>방 크기 (m)</h3><div class="dimension"><label>가로 <input id="roomWidth" type="number" min="3" max="12" step="0.5" value="8"></label><label>세로 <input id="roomDepth" type="number" min="3" max="12" step="0.5" value="7"></label></div>
+<button id="applyRoom" class="primary" style="width:100%;margin-top:10px">방 크기 적용</button></div>
+<div class="tile rv" id="style"><h2>스타일</h2><p class="sub">바닥과 벽, 촬영 효과를 골라 보세요.</p>
+<div class="row"><button class="chip" data-floor="wood"><i style="background:#c9a173"></i>원목 바닥</button><button class="chip" data-floor="tile"><i style="background:#d6dbd8"></i>밝은 타일</button></div>
+<div class="row"><button class="chip" data-wall="warm"><i style="background:#f0e9dc"></i>크림 벽</button><button class="chip" data-wall="sage"><i style="background:#b9c8b3"></i>세이지 벽</button></div>
+<div class="row"><button id="postToggle" class="active">AO·블룸 ON</button></div></div>
+<div class="tile rv" id="project"><h2>프로젝트</h2><p class="sub">배치는 이 브라우저에 저장돼요.</p><div class="row"><button class="primary" id="save">저장</button><button id="load">불러오기</button></div>
+<div class="note">벽걸이·천장형 가구는 각 면에서 드래그해 위치를 바꿀 수 있어요. 가구가 겹치면 경고가 표시됩니다.</div></div>
+</aside>
+</main>
+<footer>Roomify는 Three.js로 만든 실시간 3D 인테리어 스튜디오예요.<br>Three.js는 인터넷에서 불러오며, 저장한 배치는 이 브라우저에만 남아요.</footer>
+<script>
+const io='IntersectionObserver'in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12}):null;
+document.querySelectorAll('.rv').forEach(el=>io?io.observe(el):el.classList.add('in'));
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const canvas=document.querySelector('#view'), status=document.querySelector('#status');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1;
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#e9eee9');
+const pmrem=new THREE.PMREMGenerator(renderer);
+function warmEnv(){const e=new THREE.Scene(),B=c=>new THREE.MeshBasicMaterial({color:c,side:THREE.BackSide});
+ e.add(new THREE.Mesh(new THREE.BoxGeometry(30,14,30),B(new THREE.Color(.62,.5,.38))));
+ const win=new THREE.MeshBasicMaterial({color:new THREE.Color(14,13,11)}),lamp=new THREE.MeshBasicMaterial({color:new THREE.Color(9,6,3)});
+ for(const [x,z,ry,w] of [[-14.9,-4,Math.PI/2,9],[14.9,6,-Math.PI/2,9],[0,-14.9,0,12]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,6),win);m.position.set(x,1,z);m.rotation.y=ry;e.add(m)}
+ for(const [x,z] of [[-5,-5],[5,-5],[-5,5],[5,5]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(3,3),lamp);m.rotation.x=Math.PI/2;m.position.set(x,6.9,z);e.add(m)}
+ const f=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshBasicMaterial({color:new THREE.Color(.45,.3,.18)}));f.rotation.x=-Math.PI/2;f.position.y=-6.9;e.add(f);return e}
+const ENVS={studio:pmrem.fromScene(new RoomEnvironment(),.04).texture,warm:pmrem.fromScene(warmEnv(),.04).texture};
+scene.environment=ENVS.warm;
+const camera=new THREE.PerspectiveCamera(30,1,.5,90); camera.position.set(11.5,10.5,14);
+const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=.07; controls.target.set(0,1.1,0); controls.minDistance=6; controls.maxDistance=38;controls.autoRotate=true;controls.autoRotateSpeed=.7; controls.maxPolarAngle=Math.PI*.48;
+const hemi=new THREE.HemisphereLight(0xffffff,0xb4a58f,.3);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffdcae,3.0); sun.position.set(-4,8,5); sun.castShadow=true; sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.03;sun.shadow.radius=5; sun.shadow.camera.left=-10;sun.shadow.camera.right=10;sun.shadow.camera.top=10;sun.shadow.camera.bottom=-10;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.35);fill.position.set(5,4,-4);scene.add(fill);
+let ENVI=1,LAMP=.6,GLOWI=1.2;
+const mat=(color,rough=.8,metal=0)=>new THREE.MeshPhysicalMaterial({color,roughness:rough,metalness:metal,envMapIntensity:.7*ENVI});
+function canvasTex(draw){const c=document.createElement('canvas');c.width=c.height=512;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+const woodTex=canvasTex(x=>{const n=8,h=512/n;for(let i=0;i<n;i++){x.fillStyle=`hsl(${30+Math.random()*4},${36+Math.random()*8}%,${60+Math.random()*8}%)`;x.fillRect(0,i*h,512,h);
+ for(let k=0;k<16;k++){x.strokeStyle=`rgba(95,58,28,${.05+Math.random()*.08})`;x.lineWidth=1+Math.random()*1.5;const y=i*h+Math.random()*h;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(150,y+Math.random()*6-3,330,y+Math.random()*6-3,512,y);x.stroke()}
+ x.fillStyle='rgba(70,40,18,.5)';x.fillRect(0,i*h,512,2);x.fillRect(Math.random()*512,i*h,2,h)}});
+const tileTex=canvasTex(x=>{x.fillStyle='#b4bbb6';x.fillRect(0,0,512,512);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=`hsl(140,6%,${80+Math.random()*4}%)`;x.fillRect(i*128+3,j*128+3,122,122)}});
+const shadowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gr=x.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.6,'rgba(0,0,0,.25)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const grainTex=canvasTex(x=>{x.fillStyle='#fff';x.fillRect(0,0,512,512);for(let k=0;k<90;k++){x.strokeStyle=`rgba(110,70,35,${.05+Math.random()*.1})`;x.lineWidth=.6+Math.random()*2;const y=Math.random()*512;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(170,y+Math.random()*8-4,340,y+Math.random()*8-4,512,y);x.stroke()}});
+const skyTex=canvasTex(x=>{const gr=x.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#7fc0ea');gr.addColorStop(.7,'#dff1f7');x.fillStyle=gr;x.fillRect(0,0,512,512);x.fillStyle='rgba(255,255,255,.85)';for(const [cx,cy,r] of [[120,120,50],[170,110,60],[230,125,45],[360,200,40],[410,190,55]]){x.beginPath();x.ellipse(cx,cy,r*1.4,r*.55,0,0,7);x.fill()}x.fillStyle='#8fc47e';x.beginPath();x.ellipse(150,540,300,120,0,0,7);x.fill();x.fillStyle='#74b06a';x.beginPath();x.ellipse(420,550,260,100,0,0,7);x.fill()});
+const skyMat=new THREE.MeshStandardMaterial({color:'#000000',emissive:'#ffffff',emissiveMap:skyTex,emissiveIntensity:2.4,roughness:1,fog:false});
+const BOOKS=['#c0504d','#4f81bd','#9bbb59','#e6b34c','#7d6a9e','#e8e2d4','#3b4a54'].map(c=>mat(c,.7));
+const rugTex=canvasTex(x=>{x.fillStyle='#fff';x.fillRect(0,0,512,512);x.strokeStyle='rgba(60,40,30,.35)';for(let i=0;i<5;i++){x.lineWidth=i%2?3:12;x.strokeRect(28+i*26,28+i*26,456-i*52,456-i*52)}x.fillStyle='rgba(60,40,30,.25)';for(let i=0;i<40;i++)x.fillRect(150+Math.random()*212,150+Math.random()*212,4,4)});
+const artTex=canvasTex(x=>{x.fillStyle='#f3ead9';x.fillRect(0,0,512,512);for(const [c,cx,cy,r] of [['#d98e6b',170,300,150],['#7b9e89',330,220,120],['#e8c170',260,140,80],['#3f5a6b',380,360,70]]){x.fillStyle=c;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}});
+const screenTex=canvasTex(x=>{const g=x.createLinearGradient(0,0,512,512);g.addColorStop(0,'#1d4ed8');g.addColorStop(.5,'#7c3aed');g.addColorStop(1,'#f472b6');x.fillStyle=g;x.fillRect(0,0,512,512)});
+const screenMat=()=>{const m=new THREE.MeshStandardMaterial({color:'#000000',emissive:'#ffffff',emissiveMap:screenTex,emissiveIntensity:.8,roughness:.15});m.userData={glow:'#ffffff',glowI:.8};return m};
+const artMat=()=>new THREE.MeshStandardMaterial({map:artTex,roughness:.6});
+const beamTex=canvasTex(x=>{const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.6,'rgba(255,255,255,.25)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,512,512);x.globalCompositeOperation='destination-in';const h=x.createLinearGradient(0,0,512,0);h.addColorStop(0,'rgba(0,0,0,0)');h.addColorStop(.25,'#000');h.addColorStop(.75,'#000');h.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=h;x.fillRect(0,0,512,512)});
+const beamMat=new THREE.MeshBasicMaterial({map:beamTex,color:'#ffd9a0',transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+function beamGeo(ww,top){const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.Float32BufferAttribute([-ww/2,top,.1,ww/2,top,.1,-ww*.8,.05,3,ww*.8,.05,3],3));gm.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));gm.setIndex([0,2,1,1,2,3]);return gm}
+const glowMat=()=>{const m=new THREE.MeshPhysicalMaterial({color:'#f3dfb4',roughness:.8,emissive:'#ffcf86',emissiveIntensity:GLOWI,side:THREE.DoubleSide});m.userData={glow:'#ffcf86',glowI:GLOWI};return m};
+const noiseTex=canvasTex(x=>{const im=x.createImageData(512,512);for(let i=0;i<im.data.length;i+=4){const v=120+Math.random()*135;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}x.putImageData(im,0,0)});noiseTex.repeat.set(6,6);noiseTex.colorSpace=THREE.NoColorSpace;
+const fabric=c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.95,sheen:1,sheenRoughness:.55,sheenColor:new THREE.Color('#ffffff'),bumpMap:noiseTex,bumpScale:.35,envMapIntensity:.5});
+const shadowMat=new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:.6,depthWrite:false});
+const floorMat=new THREE.MeshPhysicalMaterial({map:woodTex,bumpMap:woodTex,bumpScale:1,roughness:.5,clearcoat:.3,clearcoatRoughness:.3,envMapIntensity:.8}), wallMat=mat('#f0e9dc',.95);
+woodTex.repeat.set(.5,.5);tileTex.repeat.set(.5,.5);
+const bgCv=document.createElement('canvas');bgCv.width=4;bgCv.height=256;const bgTex=new THREE.CanvasTexture(bgCv);bgTex.colorSpace=THREE.SRGBColorSpace;scene.background=bgTex;
+scene.fog=new THREE.Fog('#101018',34,80);
+const room=new THREE.Group();scene.add(room);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(30,48),new THREE.MeshStandardMaterial({color:'#17171b',roughness:.45,metalness:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.52;ground.receiveShadow=true;scene.add(ground);
+let roomW=8, roomD=7, wallH=3.2;const wallList=[];
+let layout='studio',poly=[],parts=[],partPts=[];
+let apartmentPreset=null;
+const APARTMENTS={
+ '59-2':{label:'59㎡ · 2베이',bays:2,w:8.2,d:7.2,parts:[[.34,0,.34,.38],[.34,.38,.68,.38],[.68,.38,.68,1],[.34,.65,.68,.65],[.0,.55,.34,.55]]},
+ '59-3':{label:'59㎡ · 3베이',bays:3,w:8.2,d:7.2,parts:[[.28,0,.28,.38],[.28,.38,.65,.38],[.65,.38,.65,1],[.28,.65,.65,.65],[.0,.55,.28,.55]]},
+ '84-3':{label:'84㎡ · 3베이',bays:3,w:10.4,d:8.1,parts:[[.25,0,.25,.35],[.25,.35,.62,.35],[.62,.35,.62,1],[.25,.63,.62,.63],[.0,.52,.25,.52]]},
+ '84-4':{label:'84㎡ · 4베이',bays:4,w:10.4,d:8.1,parts:[[.22,0,.22,.34],[.22,.34,.58,.34],[.58,.34,.58,1],[.22,.62,.58,.62],[.0,.52,.22,.52]]}
+};
+const R4=[[0,0],[1,0],[1,1],[0,1]];
+const LAYOUTS={studio:{n:'원룸',poly:R4,parts:[]},
+ l:{n:'ㄱ자',poly:[[0,0],[1,0],[1,.55],[.55,.55],[.55,1],[0,1]],parts:[]},
+ u:{n:'ㄷ자',poly:[[0,0],[1,0],[1,1],[.7,1],[.7,.45],[.3,.45],[.3,1],[0,1]],parts:[]},
+ two:{n:'투룸',poly:R4,parts:[[.42,0,.42,.35],[.42,.6,.42,1]]},
+ apt:{n:'아파트',poly:R4,parts:[[.35,0,.35,.25],[.35,.45,.35,.72],[.35,.92,.35,1],[.35,.5,.6,.5],[.8,.5,1,.5]]}};
+function inPoly(x,z){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,zi]=poly[i],[xj,zj]=poly[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
+function drawApartmentPlan(key){const c=document.querySelector('#planPreview'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#101013';ctx.fillRect(0,0,c.width,c.height);if(!key||!APARTMENTS[key]){ctx.fillStyle='#a1a1a6';ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText('아파트 평면도 미리보기',300,220);return}
+ const a=APARTMENTS[key],scale=34,ox=(c.width-a.w*scale)/2,oy=55;ctx.lineWidth=8;ctx.strokeStyle='#f5f5f7';ctx.strokeRect(ox,oy,a.w*scale,a.d*scale);ctx.lineWidth=5;ctx.strokeStyle='#8b8b92';for(const [x1,z1,x2,z2] of a.parts){ctx.beginPath();ctx.moveTo(ox+x1*a.w*scale,oy+z1*a.d*scale);ctx.lineTo(ox+x2*a.w*scale,oy+z2*a.d*scale);ctx.stroke()}
+ ctx.fillStyle='#2997ff';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillText(`${a.bays} BAY`,c.width/2,30);ctx.fillStyle='#d2d2d7';ctx.font='13px sans-serif';ctx.fillText('거실',ox+a.w*.5*scale,oy+a.d*.24*scale);ctx.fillText('주방',ox+a.w*.5*scale,oy+a.d*.48*scale);ctx.fillText('침실 1',ox+a.w*.18*scale,oy+a.d*.76*scale);ctx.fillText('침실 2',ox+a.w*.5*scale,oy+a.d*.76*scale);ctx.fillText('침실 3',ox+a.w*.82*scale,oy+a.d*.76*scale);ctx.fillStyle='#ff9f43';for(let i=0;i<a.bays;i++){const x=ox+a.w*(.12+i*.76/(a.bays-1||1))*scale;ctx.fillRect(x-22,oy-5,44,9)}
+ document.querySelector('#planCaption').textContent=`${a.label} · 일반적인 판상형 아파트 구성을 참고한 간략 평면도(실제 설계도 아님)`}
+function chooseApartment(key){apartmentPreset=APARTMENTS[key];roomW=apartmentPreset.w;roomD=apartmentPreset.d;layout='apt';document.querySelector('#roomWidth').value=roomW;document.querySelector('#roomDepth').value=roomD;document.querySelectorAll('[data-layout]').forEach(b=>b.classList.toggle('active',b.dataset.layout==='apt'));document.querySelectorAll('[data-apartment]').forEach(b=>b.classList.toggle('active',b.dataset.apartment===key));buildRoom();refit();drawApartmentPlan(key);status.textContent=`${apartmentPreset.label} 평면으로 적용했어요.`}
+document.querySelectorAll('[data-apartment]').forEach(b=>b.onclick=()=>chooseApartment(b.dataset.apartment));drawApartmentPlan(null);
+function buildRoom(){
+  room.traverse(o=>{if(o.geometry)o.geometry.dispose()});room.clear();wallList.length=0;
+  const L=LAYOUTS[layout];poly=L.poly.map(([u,v])=>[(u-.5)*roomW,(v-.5)*roomD]);
+  const aptParts=apartmentPreset&&layout==='apt'?apartmentPreset.parts:L.parts;parts=aptParts.map(([a,b,c,d])=>[(a-.5)*roomW,(b-.5)*roomD,(c-.5)*roomW,(d-.5)*roomD]);
+  partPts=[];for(const [x1,z1,x2,z2] of parts){const n=Math.ceil(Math.hypot(x2-x1,z2-z1)/.1);for(let i=0;i<=n;i++)partPts.push([x1+(x2-x1)*i/n,z1+(z2-z1)*i/n])}
+  const sh=new THREE.Shape();poly.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z));
+  const fg=new THREE.ExtrudeGeometry(sh,{depth:.5,bevelEnabled:false});fg.rotateX(-Math.PI/2);fg.translate(0,-.5,0);
+  const floor=new THREE.Mesh(fg,[floorMat,mat('#f4f4f6',.5)]);floor.receiveShadow=true;room.add(floor);const dsc=new THREE.Mesh(new THREE.PlaneGeometry(roomW*1.9,roomD*1.9),shadowMat);dsc.rotation.x=-Math.PI/2;dsc.position.y=-.5;dsc.raycast=()=>{};room.add(dsc);
+  const trimMat=mat('#fffaf0',.5),frameMat=mat('#fffdf6',.4);
+  poly.forEach((p0,i)=>{const p1=poly[(i+1)%poly.length],dx=p1[0]-p0[0],dz=p1[1]-p0[1],len=Math.hypot(dx,dz),u=[dx/len,dz/len];
+    let nx=dz/len,nz=-dx/len;const mx=(p0[0]+p1[0])/2,mz=(p0[1]+p1[1])/2;if(!inPoly(mx+nx*.2,mz+nz*.2)){nx=-nx;nz=-nz}
+    const ry=Math.atan2(nx,nz),ux=Math.cos(ry),uz=-Math.sin(ry),sx=ux*u[0]+uz*u[1]>0?1:-1;
+    const e0=inPoly(p0[0]-u[0]*.12,p0[1]-u[1]*.12)?0:.08,e1=inPoly(p1[0]+u[0]*.12,p1[1]+u[1]*.12)?0:.08,neg=sx>0?e0:e1,pos=sx>0?e1:e0;
+    const g=new THREE.Group();g.position.set(mx,0,mz);g.rotation.y=ry;room.add(g);
+    const wm=new THREE.Mesh(new THREE.BoxGeometry(len+neg+pos,wallH,.16),wallMat);wm.position.set((pos-neg)/2,wallH/2,0);wm.receiveShadow=true;g.add(wm);
+    box(g,len-.2,.13,.19,trimMat,0,.12,.11,false);
+    if(len>2.6){const wh=1.35,wy=wallH*.64,bays=(i===0&&apartmentPreset&&layout==='apt'?apartmentPreset.bays:1),total=Math.min(len*.72,Math.max(2.1,bays*1.55)),gap=.22,ww=(total-gap*(bays-1))/bays;
+      for(let bi=0;bi<bays;bi++){const wx=-total/2+ww/2+bi*(ww+gap);const pane=new THREE.Mesh(new THREE.PlaneGeometry(ww,wh),skyMat);pane.position.set(wx,wy,.082);g.add(pane);const bm=new THREE.Mesh(beamGeo(ww,wy+wh/2),beamMat);bm.position.x=wx;g.add(bm);
+      for(const [x,y,w,h] of [[-ww/2,0,.09,wh+.13],[ww/2,0,.09,wh+.13],[0,wh/2,ww+.13,.09],[0,-wh/2,ww+.13,.09],[0,0,.05,wh],[0,0,ww,.05]])box(g,w,h,.07,frameMat,wx+x,wy+y,.105,false);
+      box(g,ww+.3,.05,.2,frameMat,wx,wy-wh/2-.075,.13);const cur=fabric('#efe5d6');for(const sd of [-1,1])box(g,.35,wh+.9,.14,cur,wx+sd*(ww/2+.28),wy+.1,.17,false)}box(g,total+gap,.04,.04,mat('#c9a45c',.3,1),0,wy+wh/2+.5,.17)}
+    wallList.push({name:i,group:g,mesh:wm,n:new THREE.Vector3(nx,0,nz),ux:new THREE.Vector3(ux,0,uz),c:new THREE.Vector3(mx,0,mz),len,ry});
+  });
+  for(const [x1,z1,x2,z2] of parts){const len=Math.hypot(x2-x1,z2-z1),m=new THREE.Mesh(new THREE.BoxGeometry(len+.12,wallH*.5,.12),wallMat);m.position.set((x1+x2)/2,wallH*.25,(z1+z2)/2);m.rotation.y=-Math.atan2(z2-z1,x2-x1);m.castShadow=m.receiveShadow=true;room.add(m)}
+}
+buildRoom();
+const furniture=new THREE.Group();scene.add(furniture);let selected=null,dragging=null,down=null;const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const defs={
+ sofa:{label:'소파',category:'living',color:'#78917d',w:2.1,d:.85,h:.72},
+ loveseat:{label:'2인 소파',category:'living',color:'#91a38d',w:1.55,d:.82,h:.72},
+ armchair:{label:'1인 소파',category:'living',color:'#b77e68',w:.85,d:.82,h:.8},
+ coffee:{label:'거실 테이블',category:'living',color:'#bd9367',w:1.05,d:.65,h:.42},
+ tv:{label:'벽걸이 TV',category:'wall',color:'#30383a',w:1.45,d:.1,h:.86,mount:'wall'},
+ console:{label:'TV장',category:'living',color:'#9b7655',w:1.5,d:.4,h:.52},
+ bed:{label:'침대',category:'bedroom',color:'#e4d5bd',w:2,d:1.45,h:.48},
+ singlebed:{label:'싱글 침대',category:'bedroom',color:'#d9c8ad',w:1.1,d:2,h:.45},
+ nightstand:{label:'협탁',category:'bedroom',color:'#a77b51',w:.5,d:.45,h:.55},
+ wardrobe:{label:'옷장',category:'storage',color:'#b58b65',w:1.2,d:.62,h:2.1},
+ desk:{label:'책상',category:'living',color:'#b9895d',w:1.45,d:.7,h:.78},
+ table:{label:'식탁',category:'kitchen',color:'#bd9367',w:1.25,d:.8,h:.76},
+ chair:{label:'의자',category:'living',color:'#b97854',w:.55,d:.55,h:.9},
+ stool:{label:'스툴',category:'kitchen',color:'#b97854',w:.42,d:.42,h:.48},
+ fridge:{label:'냉장고',category:'kitchen',color:'#d9dedb',w:.75,d:.72,h:1.85},
+ cabinet:{label:'주방 수납장',category:'kitchen',color:'#c3a17d',w:1.25,d:.45,h:.9},
+ plant:{label:'화분',category:'decor',color:'#5f8b60',w:.55,d:.55,h:1.25},
+ shelf:{label:'책장',category:'storage',color:'#9b7655',w:1.15,d:.38,h:1.65},
+ bookcase:{label:'낮은 수납장',category:'storage',color:'#a9825d',w:1.35,d:.42,h:.82},
+ lamp:{label:'스탠드 조명',category:'lighting',color:'#d6b76e',w:.35,d:.35,h:1.45},
+ ceilinglamp:{label:'펜던트 조명',category:'ceiling',color:'#e0c27d',w:.48,d:.48,h:.35,mount:'ceiling'},
+ chandelier:{label:'샹들리에',category:'ceiling',color:'#d6b76e',w:.85,d:.85,h:.48,mount:'ceiling'},
+ wallclock:{label:'벽시계',category:'wall',color:'#8c6b4d',w:.42,d:.12,h:.42,mount:'wall'},
+ picture:{label:'벽 액자',category:'wall',color:'#c49a6c',w:.75,d:.1,h:.58,mount:'wall'},
+ wallShelf:{label:'벽 선반',category:'wall',color:'#a9825d',w:1.0,d:.28,h:.25,mount:'wall'},
+ mirror:{label:'벽 거울',category:'wall',color:'#a9c4c4',w:.65,d:.1,h:1.1,mount:'wall'},
+ rug:{label:'러그',category:'decor',color:'#c68c79',w:1.8,d:1.25,h:.035}
+};
+const wallZ=d=>-roomD/2+.084+d.d/2;
+function placeWall(g,wi,t,y){const w=wallList[wi]||wallList[0];if(!w)return;const d=defs[g.userData.type],lim=Math.max(0,w.len/2-.1-d.w/2);
+ t=THREE.MathUtils.clamp(t,-lim,lim);y=THREE.MathUtils.clamp(y,d.h/2+.2,wallH-d.h/2-.1);const o=.084+d.d/2;
+ g.userData.wall=wallList.indexOf(w);g.position.set(w.c.x+w.ux.x*t+w.n.x*o,y,w.c.z+w.ux.z*t+w.n.z*o);g.rotation.y=w.ry}
+const wallT=g=>{const w=wallList[g.userData.wall];return w?(g.position.x-w.c.x)*w.ux.x+(g.position.z-w.c.z)*w.ux.z:0};
+function okAt(g,x,z){if(g.userData.mount==='ceiling')return inPoly(x,z);
+ const b=getBounds(g),hw=b.w/2+.08,hd=b.d/2+.08;
+ for(const [a,c] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0],[0,0]])if(!inPoly(x+a*hw,z+c*hd))return false;
+ for(const [px,pz] of poly)if(Math.abs(px-x)<hw-.02&&Math.abs(pz-z)<hd-.02)return false;
+ for(const q of partPts)if(Math.abs(q[0]-x)<hw-.02&&Math.abs(q[1]-z)<hd-.02)return false;
+ return true}
+function fitInside(g){const x=g.position.x,z=g.position.z;if(okAt(g,x,z))return;
+ for(let r=.25;r<14;r+=.25)for(let k=0;k<24;k++){const a=k*Math.PI/12,nx=x+Math.cos(a)*r,nz=z+Math.sin(a)*r;if(okAt(g,nx,nz)){g.position.x=nx;g.position.z=nz;return}}}
+function moveTo(g,x,z){for(const [a,b] of [[x,z],[x,g.position.z],[g.position.x,z]])if(okAt(g,a,b)){g.position.x=a;g.position.z=b;return}}const pickWall=()=>{const i=wallList.findIndex(w=>w.group.visible);return i<0?0:i};
+function box(parent,w,h,d,material,x,y,z,cast=true){const r=Math.min(.035,Math.min(w,h,d)/2.2);const m=new THREE.Mesh(r>.004?new RoundedBoxGeometry(w,h,d,3,r):new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
+function makeFurniture(type,x=0,z=0,rotation=0){
+ const def=defs[type],g=new THREE.Group();g.userData={type,label:def.label,category:def.category,mount:def.mount||'floor',wall:0};
+ g.position.set(x,def.mount==='ceiling'?wallH-.08:(def.mount==='wall'?1.65:0),z);g.rotation.y=rotation;
+ const woodish=['desk','table','coffee','console','cabinet','bookcase','nightstand','shelf','wardrobe'].includes(type),body=mat(def.color,woodish?.5:.82),dark=mat('#765b47',.6),cream=mat('#f4eadb',.9),brass=mat('#c9a45c',.3,1);if(woodish){body.map=grainTex;body.clearcoat=.15;body.clearcoatRoughness=.5}if(type==='mirror'){body.metalness=1;body.roughness=.05}if(type==='fridge'){body.metalness=.7;body.roughness=.28}
+ if(type==='sofa'||type==='loveseat'||type==='armchair'){
+   const w=def.w,d=def.d,n=type==='sofa'?3:type==='loveseat'?2:1,fab=fabric(def.color),cush=fabric(def.color),ac=fabric('#e6cfa6');
+   box(g,w-.08,.08,d-.08,dark,0,.04,0);
+   box(g,w,.28,d,fab,0,.22,0);
+   box(g,w,.62,.2,fab,0,.66,-d/2+.1);
+   for(const sd of [-1,1])box(g,.2,.5,d,fab,sd*(w/2-.1),.33,0);
+   const cw=(w-.4)/n;
+   for(let i=0;i<n;i++){const cx=-(w-.4)/2+cw*(i+.5);
+     box(g,cw-.02,.17,d-.22,cush,cx,.45,.1);
+     const bk=box(g,cw-.03,.42,.15,cush,cx,.68,-d/2+.29);bk.rotation.x=-.16;}
+   const p=box(g,.36,.34,.11,ac,-w/2+.42,.68,-d/2+.42);p.rotation.set(-.2,.35,.1);
+ } else if(type==='bed'||type==='singlebed'){
+   const w=def.w,d=def.d,pw=fabric('#fffaf0');
+   box(g,w,.3,d,dark,0,.15,0);
+   box(g,w*.96,.2,d*.94,cream,0,.4,.03);
+   box(g,w,.85,.12,body,0,.425,-d/2+.06);
+   box(g,w*.97,.07,d*.55,body,0,.53,d*.2);
+   const pn=type==='bed'?2:1;for(let i=0;i<pn;i++)box(g,(w*.9)/pn-.06,.12,.38,pw,(i-(pn-1)/2)*(w*.9/pn),.56,-d/2+.38);
+ } else if(type==='console'||type==='cabinet'||type==='bookcase'||type==='nightstand'){
+   const h=def.h,w=def.w,d=def.d;box(g,w,h-.04,d,body,0,(h-.04)/2,0);box(g,w+.03,.04,d+.03,dark,0,h-.02,0);
+   if(type!=='nightstand'){box(g,.012,h-.1,.012,dark,0,(h-.04)/2,d/2+.003);for(const sd of [-1,1])box(g,.02,.14,.02,brass,sd*.07,h*.55,d/2+.01)}
+   else{box(g,w-.06,.012,.012,dark,0,h*.5,d/2+.003);for(const y of [.27,.76])box(g,.14,.025,.02,brass,0,h*y,d/2+.01)}
+ } else if(type==='desk'||type==='table'||type==='coffee'){
+   const t=def.h,H=t-.06,w=def.w,d=def.d;box(g,w,.06,d,body,0,t-.03,0);box(g,w-.12,.07,d-.12,dark,0,t-.095,0);
+   for(const sx of [-1,1])for(const sz of [-1,1])box(g,.06,H,.06,dark,sx*(w/2-.07),H/2,sz*(d/2-.07));
+ } else if(type==='chair'||type==='stool'){
+   box(g,def.w,.1,def.d,body,0,.47,0);
+   if(type==='chair')box(g,def.w*.94,.55,.08,body,0,.8,-def.d*.44);
+   for(const sx of [-1,1])for(const sz of [-1,1])box(g,.05,.42,.05,dark,sx*(def.w/2-.05),.21,sz*(def.d/2-.05));
+ } else if(type==='plant'){
+   const pot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.27,.38,16),mat('#c77f5d'));pot.position.y=.19;pot.castShadow=true;g.add(pot);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.65,8),dark);stem.position.y=.68;g.add(stem);
+   for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),mat(i%2?'#56815a':'#719969'));leaf.scale.set(.65,1.35,.55);leaf.position.set(Math.cos(i*2.4)*.2,.75+(i%3)*.13,Math.sin(i*2.4)*.2);leaf.castShadow=true;g.add(leaf);}
+ } else if(type==='shelf'||type==='wardrobe'||type==='fridge'){
+   box(g,def.w,def.h,def.d,body,0,def.h/2,0);
+   if(type==='shelf')for(let y=.42;y<def.h-.1;y+=.38){box(g,def.w*.94,.045,def.d+.02,dark,0,y,0);let bx=-def.w*.42;while(bx<def.w*.38){const bw=.04+Math.random()*.04,bh=.2+Math.random()*.12;box(g,bw,bh,def.d*.7,BOOKS[Math.floor(Math.random()*BOOKS.length)],bx+bw/2,y+.0225+bh/2,0,false);bx+=bw+.012}}
+   if(type==='fridge')box(g,.025,def.h*.8,.02,dark,def.w*.35,def.h*.5,def.d/2+.012);
+   if(type==='wardrobe'){box(g,.012,def.h*.96,.012,dark,0,def.h*.5,def.d/2+.004);for(const sd of [-1,1])box(g,.025,.3,.02,brass,sd*.06,def.h*.5,def.d/2+.012)}
+ } else if(type==='lamp'){
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.08,16),dark);base.position.y=.04;g.add(base);
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,1.1,12),brass);pole.position.y=.62;g.add(pole);
+   const shade=new THREE.Mesh(new THREE.ConeGeometry(.28,.35,20,1,true),glowMat());shade.position.y=1.28;g.add(shade);
+ } else if(type==='rug'){body.map=rugTex;box(g,def.w,.035,def.d,body,0,.025,0,false);}
+ else if(type==='tv'){box(g,def.w,def.h,def.d,body,0,0,0);box(g,def.w*.94,def.h*.9,.01,screenMat(),0,0,def.d/2+.003);}
+ else if(type==='picture'||type==='mirror'||type==='wallclock'||type==='wallShelf'){
+   box(g,def.w,def.h,def.d,body,0,0,0);
+   if(type==='picture'){box(g,def.w*.82,def.h*.72,.018,artMat(),0,0,def.d*.55);}
+   if(type==='wallclock'){const face=new THREE.Mesh(new THREE.CircleGeometry(def.w*.39,24),mat('#f4eadb'));face.position.z=def.d*.56;g.add(face);}
+   if(type==='wallShelf')box(g,def.w,.06,def.d*2,body,0,-def.h*.48,def.d*.5);
+ } else if(type==='ceilinglamp'||type==='chandelier'){
+   const cable=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.45,8),dark);cable.position.y=-.22;g.add(cable);
+   const shade=new THREE.Mesh(new THREE.SphereGeometry(def.w*.48,20,12),glowMat());shade.scale.y=.55;shade.position.y=-.48;g.add(shade);
+   if(type==='chandelier')for(let i=0;i<4;i++){const arm=box(g,.38,.035,.035,body,Math.cos(i*Math.PI/2)*.3,-.42,Math.sin(i*Math.PI/2)*.3);arm.rotation.y=i*Math.PI/2;}
+ }
+ if(g.userData.mount==='floor'&&type!=='rug'){const sh=new THREE.Mesh(new THREE.PlaneGeometry(def.w+.5,def.d+.5),shadowMat);sh.rotation.x=-Math.PI/2;sh.position.y=.006;sh.raycast=()=>{};g.add(sh);}
+ if(['lamp','ceilinglamp','chandelier'].includes(type)){const pl=new THREE.PointLight(0xffc880,(type==='lamp'?7:10)*LAMP,8,2);pl.userData.b=type==='lamp'?7:10;pl.position.y=type==='lamp'?1.2:-.5;g.add(pl)}
+ g.userData.baseY=g.position.y;furniture.add(g);return g;
+}
+function getBounds(g){
+ const d=defs[g.userData.type];const c=Math.abs(Math.cos(g.rotation.y)),s=Math.abs(Math.sin(g.rotation.y));
+ return {w:c*d.w+s*d.d,d:s*d.w+c*d.d,h:d.h};
+}
+function overlaps(g,ignore=null){
+ const a=getBounds(g);
+ for(const other of furniture.children){
+  if(other===g||other===ignore||other.userData.mount!==g.userData.mount)continue;
+  const b=getBounds(other);
+  if(g.userData.mount==='wall'){
+    if(other.userData.wall===g.userData.wall&&Math.abs(wallT(g)-wallT(other))<(defs[g.userData.type].w+defs[other.userData.type].w)/2-.04&&Math.abs(g.position.y-other.position.y)<(a.h+b.h)/2-.04)return other;
+  }else if(g.userData.mount==='ceiling'){
+    if(Math.abs(g.position.x-other.position.x)<(a.w+b.w)/2-.04 &&
+       Math.abs(g.position.z-other.position.z)<(a.d+b.d)/2-.04)return other;
+  }else if(Math.abs(g.position.x-other.position.x)<(a.w+b.w)/2-.04 &&
+       Math.abs(g.position.z-other.position.z)<(a.d+b.d)/2-.04)return other;
+ }
+ return null;
+}
+function add(type){
+ const def=defs[type];let x=(Math.random()-.5)*Math.max(.5,roomW-3),z=(Math.random()-.5)*Math.max(.5,roomD-3);
+ 
+ if(def.mount==='ceiling')z=0;
+ const g=makeFurniture(type,x,z);if(def.mount==='wall')placeWall(g,pickWall(),x,1.6);else fitInside(g);select(g);
+ const collision=overlaps(g);
+ status.textContent=collision?`⚠ ${collision.userData.label}와 겹쳐요. 위치를 옮겨 주세요.`:`${def.label} 추가됨 · 드래그해서 이동`;
+}
+function select(g){
+ if(selected)selected.traverse(o=>{if(o.material&&o.material.emissive){const u=o.material.userData;o.material.emissive.set(u.glow||'#000000');o.material.emissiveIntensity=u.glowI||1}});
+ selected=g;
+ if(g){
+  g.traverse(o=>{if(o.isMesh&&o.material&&'emissive'in o.material){o.material.emissive.set('#263c26');o.material.emissiveIntensity=.12}});
+  document.querySelector('#selectedInfo').textContent=`${g.userData.label} · ${g.userData.mount==='wall'?'벽걸이':g.userData.mount==='ceiling'?'천장형':'바닥형'}`;
+ }else document.querySelector('#selectedInfo').textContent='선택한 가구 없음';
+}
+function getHit(e){
+ const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);return raycaster.intersectObjects(furniture.children,true).filter(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return true});
+}
+function dragPoint(e,g){
+ const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);const v=new THREE.Vector3();
+ if(g.userData.mount==='wall'){
+   const h=raycaster.intersectObjects(wallList.filter(w=>w.group.visible).map(w=>w.mesh),false)[0];
+   if(!h)return null;h.point.wall=wallList.find(w=>w.mesh===h.object).name;return h.point;
+ }
+ if(g.userData.mount==='ceiling'){
+   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-(wallH-.08));
+   return raycaster.ray.intersectPlane(plane,v)?v:null;
+ }
+ const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+ return raycaster.ray.intersectPlane(plane,v)?v:null;
+}
+canvas.addEventListener('pointerdown',e=>{
+ const hits=getHit(e);
+ if(hits.length){
+  let o=hits[0].object;while(o.parent&&o.parent!==furniture)o=o.parent;
+  if(o.parent===furniture){select(o);dragging=o;controls.enabled=false;canvas.setPointerCapture(e.pointerId);}
+ }else select(null);
+});
+let ptr=null;
+function dragMove(e){if(!dragging)return;const p=dragPoint(e,dragging);if(!p)return;
+ const d=defs[dragging.userData.type];
+ if(dragging.userData.mount==='wall'){{const w=wallList[p.wall];placeWall(dragging,p.wall,(p.x-w.c.x)*w.ux.x+(p.z-w.c.z)*w.ux.z,p.y)}
+ }else moveTo(dragging,p.x,p.z);
+ const hit=overlaps(dragging);status.textContent=hit?`⚠ ${dragging.userData.label}가 ${hit.userData.label}와 겹쳐요.`:`${dragging.userData.label} 이동 중`;
+}
+canvas.addEventListener('pointermove',e=>{ptr={clientX:e.clientX,clientY:e.clientY};dragMove(ptr)});
+function endDrag(){
+ if(dragging){const hit=overlaps(dragging);if(hit)status.textContent=`⚠ ${hit.userData.label}와 겹쳐 있어요. 다른 위치로 옮겨 주세요.`;else status.textContent=`${dragging.userData.label} 배치 완료`;}
+ dragging=null;controls.enabled=true;
+}
+canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
+const categoryLabels={living:'거실',bedroom:'침실',kitchen:'주방',storage:'수납',lighting:'조명',decor:'장식',wall:'벽걸이',ceiling:'천장'};
+function showCategory(cat){
+ document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===cat));
+ const host=document.querySelector('#furnitureItems');host.innerHTML='';
+ Object.entries(defs).filter(([k,v])=>v.category===cat).forEach(([key,v])=>{
+  const b=document.createElement('button');b.dataset.add=key;b.textContent=v.label;host.appendChild(b);
+ });
+ host.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>add(b.dataset.add)));
+}
+document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>showCategory(b.dataset.cat)));
+showCategory('living');
+document.querySelector('#rotate').onclick=()=>{if(selected&&selected.userData.mount==='wall'){status.textContent='벽걸이 가구는 드래그해서 다른 벽으로 옮길 수 있어요.';return}if(selected){selected.rotation.y+=Math.PI/2;if(selected.userData.mount!=='wall')fitInside(selected);const hit=overlaps(selected);status.textContent=hit?`⚠ ${hit.userData.label}와 겹쳐요.`:'가구를 90° 회전했어요.';}};
+document.querySelector('#delete').onclick=()=>{if(selected){furniture.remove(selected);select(null);status.textContent='가구를 삭제했어요.'}};
+document.querySelector('#topView').onclick=()=>{camera.position.set(0,19,.01);controls.target.set(0,0,0);controls.update()};
+document.querySelector('#eyeView').onclick=()=>{camera.position.set(9.5,2.4,11);controls.target.set(0,1,0);controls.update()};
+document.querySelector('#resetView').onclick=()=>{camera.position.set(roomW*1.4,Math.max(8,roomW*1.3),roomD*1.9);controls.target.set(0,1.1,0);controls.update()};
+document.querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>{const w=b.dataset.floor==='wood';floorMat.map=floorMat.bumpMap=w?woodTex:tileTex;floorMat.roughness=w?.5:.2;floorMat.clearcoat=w?.3:.8;floorMat.needsUpdate=true});
+document.querySelectorAll('[data-wall]').forEach(b=>b.onclick=()=>{wallMat.color.set(b.dataset.wall==='sage'?'#b9c8b3':'#f0e9dc')});
+function refit(){furniture.children.forEach(g=>{
+ if(g.userData.mount==='wall'){let best=0,bd=1e9;wallList.forEach((w,i)=>{const px=g.position.x-w.c.x,pz=g.position.z-w.c.z,t=THREE.MathUtils.clamp(px*w.ux.x+pz*w.ux.z,-w.len/2,w.len/2),dx=px-w.ux.x*t,dz=pz-w.ux.z*t,dd=dx*dx+dz*dz;if(dd<bd){bd=dd;best=i}});
+  const w=wallList[best];placeWall(g,best,(g.position.x-w.c.x)*w.ux.x+(g.position.z-w.c.z)*w.ux.z,g.position.y)}
+ else fitInside(g)})}
+function applyRoomSize(){
+ const w=THREE.MathUtils.clamp(parseFloat(document.querySelector('#roomWidth').value)||8,3,12),d=THREE.MathUtils.clamp(parseFloat(document.querySelector('#roomDepth').value)||7,3,12);
+ roomW=w;roomD=d;buildRoom();refit();controls.target.set(0,1,0);status.textContent=`방 크기를 ${w}m × ${d}m로 변경했어요.`;
+}
+function updateLayoutButtons(){document.querySelectorAll('[data-layout]').forEach(b=>b.classList.toggle('active',b.dataset.layout===layout))}
+document.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>{layout=b.dataset.layout;updateLayoutButtons();buildRoom();refit();status.textContent=`${LAYOUTS[layout].n} 구조로 바꿨어요.`});
+document.querySelector('#applyRoom').onclick=applyRoomSize;
+function save(){
+ const data={roomW,roomD,layout,apartmentPresetKey:Object.keys(APARTMENTS).find(k=>APARTMENTS[k]===apartmentPreset)||null,furniture:furniture.children.map(g=>({type:g.userData.type,x:g.position.x,y:g.position.y,z:g.position.z,r:g.rotation.y,w:g.userData.wall}))};
+ localStorage.setItem('roomify3d',JSON.stringify(data));status.textContent='이 기기에 배치를 저장했어요.';
+}
+function load(){
+ const raw=JSON.parse(localStorage.getItem('roomify3d')||'null');
+ const data=Array.isArray(raw)?{furniture:raw}:raw;
+ if(!data){status.textContent='저장된 배치가 없어요.';return;}
+ if(data.roomW&&data.roomD){roomW=data.roomW;roomD=data.roomD;layout=LAYOUTS[data.layout]?data.layout:'studio';apartmentPreset=data.apartmentPresetKey&&APARTMENTS[data.apartmentPresetKey]?APARTMENTS[data.apartmentPresetKey]:null;updateLayoutButtons();if(data.apartmentPresetKey){document.querySelectorAll('[data-apartment]').forEach(b=>b.classList.toggle('active',b.dataset.apartment===data.apartmentPresetKey));drawApartmentPlan(data.apartmentPresetKey)}else drawApartmentPlan(null);document.querySelector('#roomWidth').value=roomW;document.querySelector('#roomDepth').value=roomD;buildRoom();}
+ furniture.clear();select(null);
+ (data.furniture||[]).forEach(d=>{if(defs[d.type]){const g=makeFurniture(d.type,d.x,d.z,d.r);if(Number.isFinite(d.y))g.position.y=d.y;if(g.userData.mount==='wall'){const wi=typeof d.w==='number'&&wallList[d.w]?d.w:0,w=wallList[wi];placeWall(g,wi,(d.x-w.c.x)*w.ux.x+(d.z-w.c.z)*w.ux.z,g.position.y)}}});
+ status.textContent=(data.furniture||[]).length+'개 가구를 불러왔어요.';
+}
+document.querySelector('#save').onclick=save;document.querySelector('#load').onclick=load;
+let composer=null,postOn=true,grade=null,bloom=null;
+try{
+ composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,samples:4}));composer.setPixelRatio(renderer.getPixelRatio());
+ composer.addPass(new RenderPass(scene,camera));
+ try{const {GTAOPass}=await import('three/addons/postprocessing/GTAOPass.js');const ao=new GTAOPass(scene,camera,canvas.clientWidth||800,canvas.clientHeight||600);ao.updateGtaoMaterial({radius:.55,distanceExponent:1.5,thickness:1.5,scale:1.2,samples:16});ao.blendIntensity=1;composer.addPass(ao)}
+ catch(e1){try{const {SAOPass}=await import('three/addons/postprocessing/SAOPass.js');const ao=new SAOPass(scene,camera);Object.assign(ao.params,{saoIntensity:.08,saoScale:6,saoKernelRadius:30,saoBias:.5,saoBlur:true});composer.addPass(ao)}catch(e2){console.warn('AO unavailable',e2)}}
+ bloom=new UnrealBloomPass(new THREE.Vector2(512,512),.3,.6,1.0);composer.addPass(bloom);
+ composer.addPass(new OutputPass());
+ grade=new ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform sampler2D tDiffuse;uniform float t;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t)*43758.5453);}void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(c,c*vec3(1.07,1.0,.9),smoothstep(.4,1.,l));c=mix(c,c*vec3(.9,.98,1.1),1.-smoothstep(0.,.5,l));c=max((c-.5)*1.1+.5,0.);float v=smoothstep(.95,.3,distance(vUv,vec2(.5)));c*=mix(.72,1.,v);c+=(h(vUv*1000.)-.5)*.025;gl_FragColor=vec4(c,1.);}'});
+ composer.addPass(grade);
+}catch(err){console.warn('post-processing disabled',err);composer=null}
+document.querySelectorAll('[data-env]').forEach(b=>b.onclick=()=>{scene.environment=ENVS[b.dataset.env];document.querySelectorAll('[data-env]').forEach(x=>x.classList.toggle('active',x===b))});
+document.querySelector('#postToggle').onclick=e=>{postOn=!postOn;e.target.classList.toggle('active',postOn);e.target.textContent=postOn?'AO·블룸 ON':'AO·블룸 OFF'};
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+const _v=new THREE.Vector3();
+function updateWalls(){const vis={};for(const w of wallList){_v.copy(camera.position).sub(w.group.position);w.group.visible=vis[w.name]=_v.dot(w.n)>0}
+ for(const g of furniture.children)if(g.userData.mount==='wall')g.visible=vis[g.userData.wall]!==false||g===selected||g===dragging}
+const _off=new THREE.Vector3(),_Y=new THREE.Vector3(0,1,0);
+function autoTurn(){if(!(dragging&&dragging.userData.mount==='wall'&&ptr))return;const r=canvas.getBoundingClientRect(),f=(ptr.clientX-r.left)/r.width,a=f<.14?-.025:f>.86?.025:0;
+ if(a){_off.copy(camera.position).sub(controls.target).applyAxisAngle(_Y,a);camera.position.copy(controls.target).add(_off);camera.updateMatrixWorld();updateWalls();dragMove(ptr)}}
+const mini=document.querySelector('#mini'),mx=mini.getContext('2d');
+function drawMini(){const S=mini.width;mx.clearRect(0,0,S,S);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [x,z] of poly){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+ const k=(S-40)/Math.max(x1-x0,z1-z0),ox=S/2-(x0+x1)/2*k,oz=S/2-(z0+z1)/2*k,X=x=>x*k+ox,Z=z=>z*k+oz;
+ mx.beginPath();poly.forEach(([x,z],i)=>i?mx.lineTo(X(x),Z(z)):mx.moveTo(X(x),Z(z)));mx.closePath();mx.fillStyle='rgba(255,255,255,.14)';mx.fill();mx.lineJoin='round';mx.lineWidth=7;mx.strokeStyle='#f5f5f7';mx.stroke();
+ mx.lineWidth=5;mx.strokeStyle='#a1a1a6';for(const [a,b,c,d] of parts){mx.beginPath();mx.moveTo(X(a),Z(b));mx.lineTo(X(c),Z(d));mx.stroke()}
+ for(const g of furniture.children){const d=defs[g.userData.type],m=g.userData.mount;mx.save();mx.translate(X(g.position.x),Z(g.position.z));mx.rotate(-g.rotation.y);
+  mx.fillStyle=g===selected?'#ff9f0a':m==='floor'?'#d1d1d6':m==='wall'?'#bf5af2':'#ffd60a';const w=d.w*k,h=m==='wall'?7:Math.max(d.d*k,4);mx.fillRect(-w/2,-h/2,w,h);mx.restore()}
+ mx.save();mx.translate(X(camera.position.x),Z(camera.position.z));mx.rotate(Math.atan2(controls.target.z-camera.position.z,controls.target.x-camera.position.x));
+ mx.fillStyle='#0a84ff';mx.strokeStyle='#fff';mx.lineWidth=3;mx.beginPath();mx.moveTo(16,0);mx.lineTo(-11,10);mx.lineTo(-11,-10);mx.closePath();mx.stroke();mx.fill();mx.restore()}
+const TOD={
+ day:{bg:['#f5f5f7','#d6dae2'],sky:['#6eb6ee','#e6f3f9'],sun:['#fff1da',3.2,[-5,9,6]],hemi:.35,fill:.35,exp:1.05,env:'studio',envI:1,lamp:.15,glow:.4,beam:.1,win:1.1,bloom:.18,ground:'#c9ccd3'},
+ gold:{bg:['#1b2233','#f3a869'],sky:['#2d3a63','#ffb27a'],sun:['#ffb06a',4.2,[-9,4.2,5]],hemi:.18,fill:.15,exp:1.1,env:'warm',envI:.9,lamp:.6,glow:1.2,beam:.32,win:1.6,bloom:.3,ground:'#2a2430'},
+ night:{bg:['#03050b','#101a33'],sky:['#050a1f','#1a2a5a'],sun:['#8fb0ff',.5,[6,8,-5]],hemi:.06,fill:.08,exp:1.3,env:'warm',envI:.22,lamp:1.5,glow:2.4,beam:0,win:.5,bloom:.45,ground:'#0b0e16'}};
+function paintSky(m){const x=skyTex.image.getContext('2d'),P=TOD[m];x.clearRect(0,0,512,512);const gr=x.createLinearGradient(0,0,0,512);gr.addColorStop(0,P.sky[0]);gr.addColorStop(.75,P.sky[1]);x.fillStyle=gr;x.fillRect(0,0,512,512);
+ if(m==='day'){x.fillStyle='rgba(255,255,255,.85)';for(const [cx,cy,r] of [[120,120,50],[170,110,60],[230,125,45],[360,200,40],[410,190,55]]){x.beginPath();x.ellipse(cx,cy,r*1.4,r*.55,0,0,7);x.fill()}}
+ if(m==='gold'){const g=x.createRadialGradient(380,380,5,380,380,200);g.addColorStop(0,'rgba(255,230,170,1)');g.addColorStop(1,'rgba(255,170,90,0)');x.fillStyle=g;x.fillRect(0,0,512,512)}
+ if(m==='night'){x.fillStyle='#fff';for(let i=0;i<70;i++){x.globalAlpha=.3+Math.random()*.7;x.fillRect(Math.random()*512,Math.random()*340,1.6,1.6)}x.globalAlpha=1;x.fillStyle='#f4f1de';x.beginPath();x.arc(390,120,26,0,7);x.fill()}
+ x.fillStyle={day:'#8fc47e',gold:'#3b3a52',night:'#070b16'}[m];x.beginPath();x.ellipse(150,540,300,120,0,0,7);x.fill();x.fillStyle={day:'#74b06a',gold:'#2a2940',night:'#05080f'}[m];x.beginPath();x.ellipse(420,550,260,100,0,0,7);x.fill();
+ if(m!=='day'){x.fillStyle='#ffd98a';for(let i=0;i<40;i++)x.fillRect(Math.random()*512,440+Math.random()*60,2,2)}
+ skyTex.needsUpdate=true}
+function applyTOD(m){const P=TOD[m],x=bgCv.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,P.bg[0]);g.addColorStop(1,P.bg[1]);x.fillStyle=g;x.fillRect(0,0,4,256);bgTex.needsUpdate=true;scene.fog.color.set(P.bg[1]);paintSky(m);
+ sun.color.set(P.sun[0]);sun.intensity=P.sun[1];sun.position.set(...P.sun[2]);hemi.intensity=P.hemi;fill.intensity=P.fill;renderer.toneMappingExposure=P.exp;scene.environment=ENVS[P.env];
+ ENVI=P.envI;LAMP=P.lamp;GLOWI=P.glow;ground.material.color.set(P.ground);skyMat.emissiveIntensity=P.win;beamMat.opacity=P.beam;beamMat.visible=P.beam>0;if(bloom)bloom.strength=P.bloom;
+ scene.traverse(o=>{if(o.isPointLight&&o.userData.b)o.intensity=o.userData.b*LAMP;for(const q of o.material?[].concat(o.material):[]){if(q.isMeshStandardMaterial&&q!==skyMat&&q!==ground.material)q.envMapIntensity=(q===floorMat?.8:.7)*ENVI;if(q.userData&&q.userData.glow)q.emissiveIntensity=q.userData.glowI=GLOWI}});
+ document.querySelectorAll('[data-tod]').forEach(b=>b.classList.toggle('active',b.dataset.tod===m))}
+document.querySelectorAll('[data-tod]').forEach(b=>b.onclick=()=>applyTOD(b.dataset.tod));
+document.querySelector('#autoRot').onclick=e=>{controls.autoRotate=!controls.autoRotate;e.currentTarget.classList.toggle('active',controls.autoRotate)};
+canvas.addEventListener('pointerdown',()=>{controls.autoRotate=false;document.querySelector('#autoRot').classList.remove('active')});
+applyTOD('gold');
+function animate(){requestAnimationFrame(animate);controls.update();updateWalls();autoTurn();drawMini();if(grade)grade.uniforms.t.value=(performance.now()*.001)%100;(composer&&postOn)?composer.render():renderer.render(scene,camera)}animate();
+</script>
+</body></html>
